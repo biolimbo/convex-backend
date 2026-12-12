@@ -2,6 +2,11 @@ name: Release Self-Hosted Images
 
 on:
   workflow_dispatch:
+    inputs:
+      archive_only:
+        description: Save OCI archives when GHCR publishing access is unavailable
+        type: boolean
+        default: false
   push:
     branches: [librarium/images-531b2480]
     paths: [.github/workflows/release_self_hosted_images.yml]
@@ -22,6 +27,7 @@ jobs:
       github.repository == 'biolimbo/convex-backend' &&
       github.ref == 'refs/heads/librarium/images-531b2480'
     with:
+      archive_only: ${{ inputs.archive_only }}
       source_revision: &source_revision 6b738fd5f942a78b2f748e478bd2fb73d0d75413
     uses: ./.github/workflows/release_local_backend.yml
     permissions:
@@ -34,6 +40,7 @@ jobs:
       github.repository == 'biolimbo/convex-backend' &&
       github.ref == 'refs/heads/librarium/images-531b2480'
     with:
+      archive_only: ${{ inputs.archive_only }}
       source_revision: *source_revision
     uses: ./.github/workflows/release_local_dashboard.yml
     permissions:
@@ -41,6 +48,7 @@ jobs:
       packages: write
 
   test_backend:
+    if: '!inputs.archive_only'
     needs: release_backend
     uses: ./.github/workflows/test_self_hosted_backend.yml
     permissions:
@@ -54,7 +62,7 @@ jobs:
   tag_images:
     needs: [release_backend, release_dashboard, test_backend]
     # Only run this job if the tests passed
-    if: success()
+    if: success() && !inputs.archive_only
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
