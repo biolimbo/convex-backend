@@ -2,12 +2,25 @@ name: Release Self-Hosted Images
 
 on:
   workflow_dispatch:
+  push:
+    branches: [librarium/images-531b2480]
+    paths: [.github/workflows/release_self_hosted_images.yml]
 
 permissions: {}
 
 jobs:
+  register_workflow:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo 'Start image builds with workflow_dispatch.'
+
   release_backend:
-    if: github.repository == 'biolimbo/convex-backend' && github.ref == 'refs/heads/librarium/images-531b2480'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'biolimbo/convex-backend' &&
+      github.ref == 'refs/heads/librarium/images-531b2480'
     with:
       source_revision: &source_revision 6b738fd5f942a78b2f748e478bd2fb73d0d75413
     uses: ./.github/workflows/release_local_backend.yml
@@ -16,7 +29,10 @@ jobs:
       packages: write
 
   release_dashboard:
-    if: github.repository == 'biolimbo/convex-backend' && github.ref == 'refs/heads/librarium/images-531b2480'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'biolimbo/convex-backend' &&
+      github.ref == 'refs/heads/librarium/images-531b2480'
     with:
       source_revision: *source_revision
     uses: ./.github/workflows/release_local_dashboard.yml
