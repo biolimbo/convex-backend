@@ -19,6 +19,7 @@ RUN cargo chef prepare --recipe-path recipe.json --bin convex-local-backend
 # Build stage: Compiles the Rust backend with all dependencies
 # Uses cargo-chef's recipe from the previous stage for optimal caching
 FROM lukemathwalker/cargo-chef:latest-rust-1 AS build
+ARG CARGO_BUILD_JOBS
 SHELL ["/bin/bash", "-e", "-o", "pipefail", "-c"]
 
 # Update APT configuration for Docker builds

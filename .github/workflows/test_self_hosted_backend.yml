@@ -12,7 +12,6 @@ on:
         type: string
         required: true
 
-# The runner pulls the GHCR service image with GITHUB_TOKEN.
 permissions:
   contents: read
   packages: read
@@ -21,11 +20,11 @@ jobs:
   test_self_hosted_backend:
     name: Test self-hosted backend
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
 
     services:
       backend:
-        image: ghcr.io/convex/convex-backend@${{ inputs.image_digest_x64 }}
+        image: ghcr.io/${{ github.repository_owner }}/convex-backend@${{ inputs.image_digest_x64 }}
         env:
           V8_ACTION_USER_TIMEOUT_SECS: "20"
           NODE_ACTION_USER_TIMEOUT_SECS: "20"

@@ -2,20 +2,23 @@ name: Release Self-Hosted Images
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - release
 
 permissions: {}
 
 jobs:
   release_backend:
+    if: github.repository == 'biolimbo/convex-backend' && github.ref == 'refs/heads/librarium/images-531b2480'
+    with:
+      source_revision: &source_revision 6b738fd5f942a78b2f748e478bd2fb73d0d75413
     uses: ./.github/workflows/release_local_backend.yml
     permissions:
       contents: read
       packages: write
 
   release_dashboard:
+    if: github.repository == 'biolimbo/convex-backend' && github.ref == 'refs/heads/librarium/images-531b2480'
+    with:
+      source_revision: *source_revision
     uses: ./.github/workflows/release_local_dashboard.yml
     permissions:
       contents: read
@@ -49,16 +52,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Tag and push backend manifest
+      - name: Tag and push multi-platform images
+        env:
+          IMAGE_NAMESPACE: ghcr.io/${{ github.repository_owner }}
+          SOURCE_URL: https://github.com/${{ github.repository }}
+          SOURCE_REVISION: *source_revision
+          BACKEND_AMD64: ${{ needs.release_backend.outputs.backend_x64_digest }}
+          BACKEND_ARM64: ${{ needs.release_backend.outputs.backend_arm64_digest }}
+          DASHBOARD_AMD64: ${{ needs.release_dashboard.outputs.dashboard_x64_digest }}
+          DASHBOARD_ARM64: ${{ needs.release_dashboard.outputs.dashboard_arm64_digest }}
         run: |
-          docker manifest create ghcr.io/convex/convex-backend:${{ github.sha }} \
-            --amend ghcr.io/convex/convex-backend@${{ needs.release_backend.outputs.backend_x64_digest }} \
-            --amend ghcr.io/convex/convex-backend@${{ needs.release_backend.outputs.backend_arm64_digest }}
-          docker manifest push ghcr.io/convex/convex-backend:${{ github.sha }}
-
-      - name: Tag and push dashboard manifest
-        run: |
-          docker manifest create ghcr.io/convex/convex-dashboard:${{ github.sha }} \
-            --amend ghcr.io/convex/convex-dashboard@${{ needs.release_dashboard.outputs.dashboard_x64_digest }} \
-            --amend ghcr.io/convex/convex-dashboard@${{ needs.release_dashboard.outputs.dashboard_arm64_digest }}
-          docker manifest push ghcr.io/convex/convex-dashboard:${{ github.sha }}
+          publish_index() {
+            local image="$IMAGE_NAMESPACE/convex-$1"
+            docker buildx imagetools create \
+              --annotation "index:org.opencontainers.image.source=$SOURCE_URL" \
+              --annotation "index:org.opencontainers.image.revision=$SOURCE_REVISION" \
+              --tag "$image:531b2480-skip-empty-part" \
+              --tag "$image:$SOURCE_REVISION" \
+              --tag "$image:$GITHUB_SHA" \
+              "$image@$2" "$image@$3"
+          }
+          publish_index backend "$BACKEND_AMD64" "$BACKEND_ARM64"
+          publish_index dashboard "$DASHBOARD_AMD64" "$DASHBOARD_ARM64"
